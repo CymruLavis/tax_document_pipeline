@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from google.auth.transport import requests
 from google.oauth2 import id_token
 from httpx import AsyncClient, HTTPStatusError, RequestError, Response, TimeoutException
@@ -10,16 +12,18 @@ from src.api.schemas import (
     OAuthTimeoutError,
 )
 from src.config import GmailConfig
-from src.db.connector import AuthenticationConnector
-from src.db.context import AuthContext
+from src.db.context import AuthContext, StateContext
+from src.services.auth import AuthService
 
 
-class OAuthService:
+class OAuthClient:
     def __init__(
-        self, client: AsyncClient, _oauth_connector: AuthenticationConnector
+        self,
+        client: AsyncClient,
+        _auth_service: AuthService,
     ) -> None:
         self._client = client
-        self.oauth_connector = _oauth_connector
+        self.auth_service = _auth_service
 
     async def _make_request(self, url: str, data: dict) -> Response:
         try:
@@ -59,7 +63,18 @@ class OAuthService:
         }
         token_response = await self._make_request(url=config.TOKEN_URL, data=data)
         _auth = AccessTokenResponse(**token_response.json())
+        email = await self._extract_email_from_token_id(
+            _auth.id_token, config.CLIENT_ID
+        )
+        state = StateContext(
+            user_email=email, created_at=datetime.now(), status="Installing"
+        )
+        await self.auth_service.add_state(state=state)
         if _auth.refresh_token is None:
+            state = StateContext(
+                user_email=email, created_at=datetime.now(), status="Error"
+            )
+            await self.auth_service.update_state(state=state)
             raise OAuthError("No refresh token returned in initail token fetch")
 
         auth = AuthContext(
@@ -67,16 +82,14 @@ class OAuthService:
             access_token=_auth.access_token,
             refresh_token=_auth.refresh_token,
             scopes=_auth.scope.split(" "),
-            email=await self._extract_email_from_token_id(
-                _auth.id_token, config.CLIENT_ID
-            ),
+            email=email,
             expires_in=_auth.expires_in,
         )
-        await self.oauth_connector.add(auth=auth)
+        await self.auth_service.add_auth(auth=auth)
         return token_response
 
     async def refresh_token(self, email: str, config: GmailConfig) -> Response:
-        auth = await self.oauth_connector.get(email=email)
+        auth = await self.auth_service.get_auth(email=email)
         data = {
             "grant_type": "refresh_token",
             "refresh_token": auth.refresh_token,
@@ -93,5 +106,5 @@ class OAuthService:
             expires_in=_auth.expires_in,
             email=auth.email,
         )
-        await self.oauth_connector.update(auth=new_auth)
+        await self.auth_service.update_auth(auth=new_auth)
         return token_response

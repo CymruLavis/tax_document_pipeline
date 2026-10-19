@@ -3,9 +3,9 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
+from src.clients.oauth import OAuthClient
 from src.config import GmailConfig
-from src.dependancies import get_gmail_config, get_oauth_service
-from src.services.oauth import OAuthService
+from src.dependancies import get_auth_client, get_gmail_config
 
 oauth = APIRouter()
 
@@ -37,12 +37,13 @@ def authorize(config: GmailConfig = Depends(get_gmail_config)) -> RedirectRespon
 async def callback(
     code: str,
     config: GmailConfig = Depends(get_gmail_config),
-    oauth_service: OAuthService = Depends(get_oauth_service),
+    auth_client: OAuthClient = Depends(get_auth_client),
 ) -> JSONResponse:
+
     if not code:
         raise HTTPException(status_code=400, detail="Authorization code not found")
-    token_response = await oauth_service.get_access_token(code=code, config=config)
-
+    token_response = await auth_client.get_access_token(code=code, config=config)
+    # set up temporal schedule
     return JSONResponse(
         content={"status": token_response.status_code, "body": token_response.text}
     )
@@ -52,10 +53,10 @@ async def callback(
 async def refresh(
     email: str,
     config: GmailConfig = Depends(get_gmail_config),
-    oauth_service: OAuthService = Depends(get_oauth_service),
+    auth_client: OAuthClient = Depends(get_auth_client),
 ) -> JSONResponse:
 
-    token_response = await oauth_service.refresh_token(email=email, config=config)
+    token_response = await auth_client.refresh_token(email=email, config=config)
 
     return JSONResponse(
         content={"status": token_response.status_code, "body": token_response.text}

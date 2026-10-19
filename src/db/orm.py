@@ -1,7 +1,10 @@
 from datetime import datetime
+from typing import Literal
 
 from sqlalchemy import JSON, ForeignKey
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+Status = Literal["Error", "Installing", "Ready"]
 
 
 class Base(DeclarativeBase):
@@ -48,6 +51,6 @@ class State(Base):
     __tablename__ = "state"
     user_email: Mapped[str] = mapped_column(primary_key=True)
     created_at: Mapped[datetime]
-    updated_at: Mapped[datetime]
-    last_sync: Mapped[datetime]
-    status: Mapped[str]
+    updated_at: Mapped[datetime | None]
+    last_sync: Mapped[datetime | None]
+    status: Mapped[Status]

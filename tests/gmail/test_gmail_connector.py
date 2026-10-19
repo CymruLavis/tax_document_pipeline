@@ -3,12 +3,12 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-import src.services.gmail as gmail_module
+import src.clients.gmail as gmail_module
+from src.clients.gmail import GmailClient
+from src.clients.oauth import OAuthClient
 from src.config import GmailConfig
 from src.db.connector import AuthenticationConnector
 from src.db.context import AuthContext
-from src.services.gmail import GmailConnector
-from src.services.oauth import OAuthService
 
 
 @pytest.fixture
@@ -53,8 +53,8 @@ def auth_connector(mock_db_session):
 
 
 @pytest.fixture
-def oauth_service():
-    return AsyncMock(spec=OAuthService)
+def auth_client():
+    return AsyncMock(spec=OAuthClient)
 
 
 @pytest.fixture
@@ -81,11 +81,11 @@ def gmail_api_service(monkeypatch):
 
 
 @pytest.fixture
-def gmail_client(gmail_config, auth_connector, oauth_service):
-    return GmailConnector(
+def gmail_client(gmail_config, auth_connector, auth_client):
+    return GmailClient(
         config=gmail_config,
         auth_db=auth_connector,
-        gmail_oauth=oauth_service,
+        gmail_oauth=auth_client,
     )
 
 

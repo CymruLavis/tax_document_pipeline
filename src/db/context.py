@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from src.db.orm import Status
 
 
 class AuthContext(BaseModel):
@@ -32,3 +34,12 @@ class ReceiptContext(BaseModel):
     vendor: str = Field(description="Who the transaction was from")
     total_cost: float
     date_of_transaction: datetime = Field(default=datetime.now())
+
+
+class StateContext(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    user_email: str
+    created_at: datetime
+    updated_at: datetime | None = None
+    last_sync: datetime | None = None
+    status: Status

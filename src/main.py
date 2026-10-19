@@ -3,13 +3,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from httpx import AsyncClient, Limits, Timeout
 
+from src.api.gmail import gmail
 from src.api.oauth import oauth
+from src.clients.oauth import OAuthClient
 from src.config import GmailConfig
 from src.context import AppContext
-from src.db.connector import AuthenticationConnector
+from src.db.connector import AuthenticationConnector, StateConnector
 from src.db.database import engine, session_factory
 from src.db.orm import Base
-from src.services.oauth import OAuthService
+from src.services.auth import AuthService
 
 
 @asynccontextmanager
@@ -21,13 +23,15 @@ async def lifespan(app: FastAPI):
         max_connections=100, max_keepalive_connections=20, keepalive_expiry=5.0
     )
     oauth_connector = AuthenticationConnector(session_factory=session_factory)
+    state_connector = StateConnector(session_factory=session_factory)
+    auth_service = AuthService(oauth_connector, state_connector)
     oauth_client = AsyncClient(timeout=http_timeout, limits=http_limits)
-    oauth_service = OAuthService(client=oauth_client, _oauth_connector=oauth_connector)
+    auth_client = OAuthClient(client=oauth_client, _auth_service=auth_service)
     app.state.context = AppContext(
         engine=engine,
         gmail_config=GmailConfig(),  # pyright: ignore
-        oauth_service=oauth_service,
-        oauth_connector=oauth_connector,
+        auth_client=auth_client,
+        auth_service=auth_service,
     )
 
     yield
@@ -37,3 +41,4 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(oauth)
+app.include_router(gmail)

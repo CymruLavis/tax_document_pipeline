@@ -2,14 +2,14 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from src.clients.oauth import OAuthClient
 from src.config import GmailConfig
-from src.db.connector import AuthenticationConnector
-from src.services.oauth import OAuthService
+from src.services.auth import AuthService
 
 
 @dataclass(slots=True, frozen=True)
 class AppContext:
     engine: AsyncEngine
     gmail_config: GmailConfig
-    oauth_service: OAuthService
-    oauth_connector: AuthenticationConnector
+    auth_client: OAuthClient
+    auth_service: AuthService
