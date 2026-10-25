@@ -24,3 +24,15 @@ class EmailSettings(BaseSettings):
     ETHAN_CAMBRIA: str
     KIM_GMAIL: str
     KIM_BELL: str
+
+
+class TemporalConfig(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_prefix="TEMPORAL_",
+        extra="ignore",
+    )
+    SERVER_ADDRESS: str
+    NAMESPACE: str = "email_scanner"
+    TASK_QUEUE: str = "MAIN"

@@ -13,6 +13,7 @@ from src.api.schemas import (
 )
 from src.config import GmailConfig
 from src.db.context import AuthContext, StateContext
+from src.db.orm import Status
 from src.services.auth import AuthService
 
 
@@ -67,12 +68,12 @@ class OAuthClient:
             _auth.id_token, config.CLIENT_ID
         )
         state = StateContext(
-            user_email=email, created_at=datetime.now(), status="Installing"
+            user_email=email, created_at=datetime.now(), status=Status.INSTALLING
         )
         await self.auth_service.add_state(state=state)
         if _auth.refresh_token is None:
             state = StateContext(
-                user_email=email, created_at=datetime.now(), status="Error"
+                user_email=email, created_at=datetime.now(), status=Status.ERROR
             )
             await self.auth_service.update_state(state=state)
             raise OAuthError("No refresh token returned in initail token fetch")

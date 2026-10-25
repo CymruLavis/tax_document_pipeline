@@ -1,10 +1,15 @@
+import enum
 from datetime import datetime
-from typing import Literal
 
 from sqlalchemy import JSON, ForeignKey
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-Status = Literal["Error", "Installing", "Ready"]
+
+class Status(str, enum.Enum):
+    ERROR = "error"
+    INSTALLING = "installing"
+    READY = "ready"
+    DELETING = "deleting"
 
 
 class Base(DeclarativeBase):
