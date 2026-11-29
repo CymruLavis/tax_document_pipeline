@@ -32,14 +32,14 @@ async def callback(
     code: str,
     config: GmailConfig = Depends(get_gmail_config),
     auth_client: OAuthClient = Depends(get_auth_client),
-    temporal_service: TemporalService = Depends(get_temporal_service)
+    temporal_service: TemporalService = Depends(get_temporal_service),
 ) -> JSONResponse:
 
     if not code:
         raise HTTPException(status_code=400, detail="Authorization code not found")
     token_response = await auth_client.get_access_token(code=code, config=config)
     if token_response.status_code != 200:
-        raise 
+        raise
 
     try:
         temporal_service.setup_temporal_schedule()
@@ -68,7 +68,6 @@ async def refresh(
 
 @oauth.delete("/delete")
 async def delete(
-    email:str,
-    auth_client: OAuthClient = Depends(get_auth_client)
+    email: str, auth_client: OAuthClient = Depends(get_auth_client)
 ) -> None:
     await auth_client.delete_account(email=email)

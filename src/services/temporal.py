@@ -18,7 +18,7 @@ class TemporalService:
         self.client = _client
         self.config = _config
 
-    async def setup_temporal_schedule(self, user_email:str) -> None:
+    async def setup_temporal_schedule(self, user_email: str) -> None:
         await self.client.create_schedule(
             id="",
             schedule=Schedule(
