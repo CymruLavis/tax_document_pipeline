@@ -4,7 +4,7 @@ from src.clients.schemas import GmailListMessage, GmailMessage, GmailMessagePart
 from src.dependancies import get_auth_service
 from src.services.auth import AuthService
 
-gmail = APIRouter()
+gmail = APIRouter(prefix="/gmail")
 
 
 @gmail.get("/list_messages")

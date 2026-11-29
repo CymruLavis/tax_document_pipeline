@@ -36,3 +36,22 @@ class TemporalConfig(BaseSettings):
     SERVER_ADDRESS: str
     NAMESPACE: str = "email_scanner"
     TASK_QUEUE: str = "MAIN"
+
+
+class DBConfig(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_prefix="POSTGRES_",
+        extra="ignore",
+    )
+
+    USER: str
+    PASSWORD: str
+    DB: str
+    HOST: str
+    PORT: int
+
+    @property
+    def url(self) -> str:
+        return f"postgresql+asyncpg://{self.USER}:{self.PASSWORD}@{self.HOST}:{self.PORT}/{self.DB}"

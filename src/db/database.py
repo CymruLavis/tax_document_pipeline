@@ -1,8 +1,11 @@
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-DB_URL = "sqlite+aiosqlite:///./data/app.db"
+from src.config import DBConfig
+
+config = DBConfig()
+
 engine = create_async_engine(
-    DB_URL,
+    config.url,
     echo=True,
     pool_pre_ping=True,
     pool_size=5,

@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
 from httpx import AsyncClient, Limits, Timeout
 from temporalio.client import Client
 
@@ -14,6 +17,8 @@ from src.db.database import engine, session_factory
 from src.db.orm import Base
 from src.services.auth import AuthService
 from src.services.temporal import TemporalService
+
+BASE_DIR = Path(__file__).resolve().parent
 
 
 @asynccontextmanager
@@ -33,7 +38,7 @@ async def lifespan(app: FastAPI):
     temporal_client = await Client.connect(
         target_host=temporal_config.SERVER_ADDRESS, namespace=temporal_config.NAMESPACE
     )
-    temporal_service = TemporalService(_client=temporal_client)
+    temporal_service = TemporalService(_client=temporal_client, _config=temporal_config)
     app.state.context = AppContext(
         engine=engine,
         gmail_config=GmailConfig(),  # pyright: ignore
@@ -46,6 +51,13 @@ async def lifespan(app: FastAPI):
     await oauth_client.aclose()
     await app.state.context.engine.dispose()
 
+
+fe = Jinja2Templates(directory=BASE_DIR / "frontend")
 app = FastAPI(lifespan=lifespan)
 app.include_router(oauth)
 app.include_router(gmail)
+
+
+@app.get("/", response_class=HTMLResponse)
+def home_page(request: Request):
+    return fe.TemplateResponse(request=request, name="signup.html")

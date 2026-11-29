@@ -109,3 +109,6 @@ class OAuthClient:
         )
         await self.auth_service.update_auth(auth=new_auth)
         return token_response
+
+    async def delete_account(self, email: str) -> None:
+        await self.auth_service.delete_account(email=email)
