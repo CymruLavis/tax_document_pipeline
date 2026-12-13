@@ -9,6 +9,7 @@ class Status(str, enum.Enum):
     ERROR = "error"
     INSTALLING = "installing"
     READY = "ready"
+    BACKFILLING = "backfilling"
     DELETING = "deleting"
 
 

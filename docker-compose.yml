@@ -38,6 +38,13 @@ services:
     volumes:
       - temporal-data:/home/temporal
     command: server start-dev --ip 0.0.0.0 --namespace email_scanner --db-filename /home/temporal/temporal.db
+  temporal-worker:
+    container_name: temporal-worker
+    build: .
+    command: python -m src.worker.worker
+    depends_on: [db, temporal]
+    env_file: .env
+    restart: unless-stopped
 
 volumes:
   temporal-data: #docker makes an empty volume for temporal data. Allows for persistance when restartign the container

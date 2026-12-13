@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -113,7 +115,9 @@ class StateConnector:
 
     async def add(self, state: StateContext) -> None:
         async with self._session_factory.begin() as session:
-            stmt = insert(State).values(**state.model_dump())
+            stmt = insert(State).values(
+                **state.model_dump(exclude={"created_at"}), created_at=datetime.now()
+            )
             await session.execute(stmt)
             await session.commit()
 
@@ -135,7 +139,10 @@ class StateConnector:
             stmt = (
                 update(State)
                 .where(State.user_email == state.user_email)
-                .values(**state.model_dump())
+                .values(
+                    **state.model_dump(exclude={"updated_at"}),
+                    updated_at=datetime.now(),
+                )
             )
             await session.execute(stmt)
             await session.commit()

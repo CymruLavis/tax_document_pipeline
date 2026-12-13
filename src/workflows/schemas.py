@@ -1,11 +1,11 @@
 from pydantic import BaseModel
 
 
-class EmailScanWorkflowInput(BaseModel):
+class EmailSyncWorkflowInput(BaseModel):
     email: str
 
 
-class EmailScanWorkflowOutput(BaseModel):
+class EmailSyncWorkflowOutput(BaseModel):
     success: bool
     error: dict[str, str] | None = None
     emails_scanned: int | None = None

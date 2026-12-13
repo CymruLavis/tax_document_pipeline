@@ -2,7 +2,6 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse, RedirectResponse
-from temporalio.client import ScheduleAlreadyRunningError
 
 from src.clients.oauth import OAuthClient
 from src.config import GmailConfig
@@ -37,16 +36,13 @@ async def callback(
 
     if not code:
         raise HTTPException(status_code=400, detail="Authorization code not found")
-    token_response = await auth_client.get_access_token(code=code, config=config)
+    token_response, email = await auth_client.get_access_token(code=code, config=config)
     if token_response.status_code != 200:
         raise
 
-    try:
-        temporal_service.setup_temporal_schedule()
-    except ScheduleAlreadyRunningError:
-        pass
+    await temporal_service.setup_temporal_schedule(user_email=email)
+    await temporal_service.kickoff_backfill(user_email=email)
 
-    # set up temporal schedule
     return RedirectResponse(
         "/", status_code=303
     )  # "/" is a relatvie path to the homepage -> will change it to /status eventually once that page is setup

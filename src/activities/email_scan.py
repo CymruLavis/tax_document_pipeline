@@ -1,13 +1,13 @@
 from temporalio import activity
 
-from src.activities.schemas import LastEmailScanOutput
-from src.workflows.schemas import EmailScanWorkflowInput
+from src.activities.schemas import LastEmailSyncOutput
+from src.workflows.schemas import EmailSyncWorkflowInput
 
 
-class EmailScanActivties:
+class EmailSyncActivties:
     def __init__(self): ...
 
     @activity.defn
     async def get_last_email_scan(
-        self, data: EmailScanWorkflowInput
-    ) -> LastEmailScanOutput: ...
+        self, data: EmailSyncWorkflowInput
+    ) -> LastEmailSyncOutput: ...

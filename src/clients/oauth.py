@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from google.auth.transport import requests
 from google.oauth2 import id_token
 from httpx import AsyncClient, HTTPStatusError, RequestError, Response, TimeoutException
@@ -54,7 +52,7 @@ class OAuthClient:
         self,
         code: str,
         config: GmailConfig,
-    ) -> Response:
+    ) -> tuple[Response, str]:
         data = {
             "code": code,
             "client_id": config.CLIENT_ID,
@@ -67,14 +65,10 @@ class OAuthClient:
         email = await self._extract_email_from_token_id(
             _auth.id_token, config.CLIENT_ID
         )
-        state = StateContext(
-            user_email=email, created_at=datetime.now(), status=Status.INSTALLING
-        )
+        state = StateContext(user_email=email, status=Status.INSTALLING)
         await self.auth_service.add_state(state=state)
         if _auth.refresh_token is None:
-            state = StateContext(
-                user_email=email, created_at=datetime.now(), status=Status.ERROR
-            )
+            state = StateContext(user_email=email, status=Status.ERROR)
             await self.auth_service.update_state(state=state)
             raise OAuthError("No refresh token returned in initail token fetch")
 
@@ -87,7 +81,7 @@ class OAuthClient:
             expires_in=_auth.expires_in,
         )
         await self.auth_service.add_auth(auth=auth)
-        return token_response
+        return token_response, email
 
     async def refresh_token(self, email: str, config: GmailConfig) -> Response:
         auth = await self.auth_service.get_auth(email=email)
@@ -111,4 +105,7 @@ class OAuthClient:
         return token_response
 
     async def delete_account(self, email: str) -> None:
+        state = await self.auth_service.get_state(email=email)
+        if not state:
+            raise Exception(f"User {email} dosen't exist")
         await self.auth_service.delete_account(email=email)
